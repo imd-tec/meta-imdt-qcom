@@ -1,0 +1,45 @@
+From 9062d52957daf9734bb2c6f1716ebc272aee2d09 Mon Sep 17 00:00:00 2001
+From: ram-boukobza <61048614+ram-boukobza@users.noreply.github.com>
+Date: Tue, 3 Nov 2026 11:36:28 +0000
+Subject: [PATCH] Disable IPA and qcedev nodes to allow deep sleep on SBC8550
+
+No IPA or qcedev driver is shipped on the SBC8550 image. When they are left enabled, these nodes never bind, so four interconnect providers (cnoc_cfg, aggre2_noc, gem_noc, mc_virt) never reach `sync_state`. The boot-time keepalive votes, DDR included, then stay in force and the SoC never reaches CX collapse, AOSS sleep or DDR low-power in suspend
+
+So this change allows the SBC8550 to go into deep sleep.
+---
+ qcom/kalamap-imdt-sbc8550.dtsi | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/qcom/kalamap-imdt-sbc8550.dtsi b/qcom/kalamap-imdt-sbc8550.dtsi
+index e9e51f9..b5938b8 100644
+--- a/qcom/kalamap-imdt-sbc8550.dtsi
++++ b/qcom/kalamap-imdt-sbc8550.dtsi
+@@ -1212,3 +1212,25 @@
+ 
+ 	status = "okay";
+ };
++
++/*
++ * No IPA or qcedev driver is shipped on this BSP. Left enabled, these nodes
++ * never bind, so their interconnect providers never reach sync_state and the
++ * boot-time keepalive BCM votes (incl. DDR) stay in the RPMh sleep set: the
++ * SoC never reaches CX collapse / AOSS sleep / DDR low-power in suspend.
++ *
++ * The ipa_hw label only exists in the kalamap-qcs base DTB, but this overlay
++ * is also applied to the other kalama/kalamap base DTBs at build time, so
++ * &ipa_hw (or a target-path) would fail to resolve there. Disable IPA through
++ * &soc instead: on kalamap-qcs this merges into the existing node, on the other
++ * bases it adds an empty disabled node.
++ */
++&soc {
++	qcom,ipa@3e00000 {
++		status = "disabled";
++	};
++};
++
++&qcom_cedev {
++	status = "disabled";
++};
+-- 
+2.41.0
+
