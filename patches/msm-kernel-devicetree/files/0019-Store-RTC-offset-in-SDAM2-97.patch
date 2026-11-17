@@ -1,0 +1,36 @@
+From 8deadb5b03c4705eba50a3f5e1dcdf24eed6fb7e Mon Sep 17 00:00:00 2001
+From: Joe Connan <joe.connan@imd-tec.com>
+Date: Tue, 3 Nov 2026 11:32:49 +0000
+Subject: [PATCH] Store RTC offset in SDAM2 (#97)
+
+Store the RTC Offset in the PMIC SDAM, allowing the time to be retrieved
+earlier in boot and to make it more user-friendly.
+---
+ qcom/kalama-imdt-pmic-overlay.dtsi | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/qcom/kalama-imdt-pmic-overlay.dtsi b/qcom/kalama-imdt-pmic-overlay.dtsi
+index 45f2b7a..e46f4cc 100644
+--- a/qcom/kalama-imdt-pmic-overlay.dtsi
++++ b/qcom/kalama-imdt-pmic-overlay.dtsi
+@@ -13,6 +13,17 @@
+ 	status = "disabled";
+ };
+ 
++&pmk8550_sdam_2 {
++	rtc_offset: rtc-offset@bc {
++		reg = <0xbc 0x4>;
++	};
++};
++
++&pmk8550_rtc {
++	nvmem-cells = <&rtc_offset>;
++	nvmem-cell-names = "offset";
++};
++
+ &pmk8550_vadc {
+ 	/delete-node/ pm8550b_offset_ref;
+ 	/delete-node/ pm8550b_vref_1p25;
+-- 
+2.41.0
+
