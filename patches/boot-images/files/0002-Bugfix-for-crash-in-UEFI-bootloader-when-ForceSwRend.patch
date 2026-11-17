@@ -55,7 +55,7 @@ as we don't need this for our SOM HW and will be project specific.
  2 files changed, 2 insertions(+), 93 deletions(-)
 
 diff --git a/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelCommon.c b/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelCommon.c
-index 59e2196..bdfffa0 100755
+index 59e21967..bdfffa04 100755
 --- a/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelCommon.c
 +++ b/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelCommon.c
 @@ -58,7 +58,6 @@ MDP_Status Panel_Default_PowerUp(MDP_Display_IDType eDisplayId, Panel_PowerCtrlP
@@ -192,7 +192,7 @@ index 59e2196..bdfffa0 100755
    }
  
 diff --git a/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelConfig.c b/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelConfig.c
-index 0d86a77..d4b5c9e 100755
+index 0d86a775..d4b5c9ec 100755
 --- a/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelConfig.c
 +++ b/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelConfig.c
 @@ -633,24 +633,8 @@ MDP_Status MDPPlatformSetupPanelConfig(MDP_Display_IDType                 eDispl

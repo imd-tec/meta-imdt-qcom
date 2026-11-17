@@ -33,7 +33,7 @@ Additional info for the splash logo can be found in boot/QcomPkg/Docs/CustomSpla
 
 diff --git a/boot/QcomPkg/Settings/Panel/Panel_imdt_tst070wsbe165c_video.xml b/boot/QcomPkg/Settings/Panel/Panel_imdt_tst070wsbe165c_video.xml
 new file mode 100644
-index 0000000..8cc8177
+index 00000000..8cc8177d
 --- /dev/null
 +++ b/boot/QcomPkg/Settings/Panel/Panel_imdt_tst070wsbe165c_video.xml
 @@ -0,0 +1,66 @@
@@ -104,7 +104,7 @@ index 0000000..8cc8177
 + <DisplayResetInfo>1 10000 200000 60000 0</DisplayResetInfo>
 +</Group>
 diff --git a/boot/QcomPkg/SocPkg/Kailua/Common/Core.dsc.inc b/boot/QcomPkg/SocPkg/Kailua/Common/Core.dsc.inc
-index 7af6bb0..a85b3c9 100755
+index 7af6bb09..a85b3c91 100755
 --- a/boot/QcomPkg/SocPkg/Kailua/Common/Core.dsc.inc
 +++ b/boot/QcomPkg/SocPkg/Kailua/Common/Core.dsc.inc
 @@ -559,7 +559,7 @@
@@ -117,7 +117,7 @@ index 7af6bb0..a85b3c9 100755
    gQcomTokenSpaceGuid.PcdFrameBufMaxRes|0
    # External display type:  0: No external display, 1: DisplayPort.
 diff --git a/boot/QcomPkg/SocPkg/Kailua/Common/Core.fdf b/boot/QcomPkg/SocPkg/Kailua/Common/Core.fdf
-index 4795ab7..8ad5a81 100755
+index 4795ab71..8ad5a813 100755
 --- a/boot/QcomPkg/SocPkg/Kailua/Common/Core.fdf
 +++ b/boot/QcomPkg/SocPkg/Kailua/Common/Core.fdf
 @@ -262,6 +262,11 @@ FvNameGuid         = 433EBDDF-4B28-6730-A9ED-DB9FB98058F3
@@ -133,7 +133,7 @@ index 4795ab7..8ad5a81 100755
      SECTION UI = "Panel_truly_wqxga_dsc_cmd.xml"
      SECTION RAW = QcomPkg/Settings/Panel/Panel_truly_wqxga_dsc_cmd.xml
 diff --git a/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelConfig.c b/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelConfig.c
-index d4b5c9e..83cb413 100755
+index d4b5c9ec..83cb4131 100755
 --- a/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelConfig.c
 +++ b/boot/QcomPkg/SocPkg/Kailua/Library/MDPPlatformLib/MDPPlatformLibPanelConfig.c
 @@ -189,6 +189,7 @@ static PhysicalPanelConfigType sPhysicalPanelConfigTable[] =
@@ -154,7 +154,7 @@ index d4b5c9e..83cb413 100755
  
        case EFI_PLATFORMINFO_TYPE_RUMI:
 diff --git a/boot/Settings/Kailua/Core/SocInfra/TLMM/kailua-pinctrl.dtsi b/boot/Settings/Kailua/Core/SocInfra/TLMM/kailua-pinctrl.dtsi
-index 5f2a6dc..043683e 100755
+index 5f2a6dcd..043683e9 100755
 --- a/boot/Settings/Kailua/Core/SocInfra/TLMM/kailua-pinctrl.dtsi
 +++ b/boot/Settings/Kailua/Core/SocInfra/TLMM/kailua-pinctrl.dtsi
 @@ -1423,7 +1423,7 @@

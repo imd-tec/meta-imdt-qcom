@@ -1,0 +1,66 @@
+From 7723da2a330c3ff3d560ba1b40534e896b6599ab Mon Sep 17 00:00:00 2001
+From: Tendai Makumire <tendai.makumire@imd-tec.com>
+Date: Wed, 28 Oct 2026 17:40:58 +0000
+Subject: [PATCH] Add support for running at SDR50 on SDC4
+
+Previously we were only able to support up to
+SDR25 as we had masked out SDR50 because
+the driver reported that the DLL was failing to
+lock when trying to start the SDHCI tuning
+process for SDR50. However, from discussions
+on the SDC4 upstream patch, someone from Qualcomm
+said that SDC4 has no DLL and has a max SD operating
+frequency of 75MHz.
+
+The no DLL bit is important because that means SDR50
+doesn't require tuning so we now mask that bit out.
+Note that we also mask out SDR104 as that is not
+supported without tuning.
+
+We these changes and the fix in the kernel driver, we now
+see this in the logs:
+mmc2: new ultra high speed SDR50 SDIO card at address 0001
+---
+ qcom/kalamap-imdt-sbc8550.dtsi | 23 +++++++++++------------
+ 1 file changed, 11 insertions(+), 12 deletions(-)
+
+diff --git a/qcom/kalamap-imdt-sbc8550.dtsi b/qcom/kalamap-imdt-sbc8550.dtsi
+index 57ff4b3..e9e51f9 100644
+--- a/qcom/kalamap-imdt-sbc8550.dtsi
++++ b/qcom/kalamap-imdt-sbc8550.dtsi
+@@ -1193,21 +1193,20 @@
+ 	no-sd;
+ 
+ 	/*
+-	 * SoC SDHCI HW seems incapable of going above SDR25
+-	 * but it's speed capability register says it supports SDR50 and SDR104.
+-	 * As a workaround, we mask these capabilities out for this specific
+-	 * controller.
+-	 * Upstream kernel also seems show that some SDHCI controllers in Qualcomm chips
+-	 * are broken and are also masking out these higher speeds.
++	 * SDC4 has no DLL, but it's capability register says that it
++	 * supports SDR104 and that SDR50 needs tuning. However, since
++	 * it has no DLL, tuning should not be required for SDR50 and 
++	 * SDR104 cannot be supported (SDR104 needs tuning which we cannot
++	 * do without a DLL).
++	 * As a workaround for this incorrect capability register value, 
++	 * we mask these capabilities out for this specific controller.
+ 	 *
+ 	 * Bitmasks:
+-	 * SDHCI_SUPPORT_SDR50	0x00000001
+-	 * SDHCI_SUPPORT_SDR104 0x00000002
++	 * SDHCI_SUPPORT_SDR104		0x00000002
++	 * SDHCI_USE_SDR50_TUNING	0x00002000
+ 	 */
+-	sdhci-caps-mask = <0x3 0x0>;
+-
+-	sd-uhs-sdr12;
+-	sd-uhs-sdr25;
++	sdhci-caps-mask = <0x2002 0x0>;
++	max-frequency = <75000000>;
+ 
+ 	qcom,iommu-dma = "fastmap";
+ 
+-- 
+2.41.0
+

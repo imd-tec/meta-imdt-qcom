@@ -1,0 +1,64 @@
+From 261e4491ae4b91368a5f5ab37fa422999e4b9ab4 Mon Sep 17 00:00:00 2001
+From: Tendai Makumire <tendai.makumire@imd-tec.com>
+Date: Thu, 29 Oct 2026 02:47:05 +0000
+Subject: [PATCH] mmc: sdhci-msm: Use feedback clock for SDR50 without tuning
+
+The capabilities register of SDC4 on SM8550 reports that SDR50 needs
+tuning, but SDC4 has no DLL, so tuning fails:
+
+  sdhci_msm 8844000.mmc: mmc2: DLL failed to LOCK
+
+Masking SDHCI_USE_SDR50_TUNING with sdhci-caps-mask skips tuning, but
+the card stops responding as soon as the bus switches to SDR50:
+
+  mmc2: error -110 whilst initialising SDIO card
+
+msm_hc_select_default() clears HC_SELECT_IN and HC_SELECT_IN_EN in
+VENDOR_SPEC and relies on the UHS mode in HOST_CONTROL2 to select the
+sampling clock. On SDC4 the SDR50 mode does not select the feedback
+clock, so read data is not latched correctly.
+
+We now select the feedback clock explicitly via HC_SELECT_IN when the
+timing is SDR50 and tuning is not needed. This matches what Qualcomm's
+EDK2 SDCC driver does for SDR50 without tuning.
+
+With this change we now see:
+
+  mmc2: new ultra high speed SDR50 SDIO card at address 0001
+---
+ drivers/mmc/host/sdhci-msm.c | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/drivers/mmc/host/sdhci-msm.c b/drivers/mmc/host/sdhci-msm.c
+index 6ad62e2ca..77a4f776d 100644
+--- a/drivers/mmc/host/sdhci-msm.c
++++ b/drivers/mmc/host/sdhci-msm.c
+@@ -106,6 +106,7 @@
+ #define CORE_HC_SELECT_IN_HS400	(6 << 19)
+ #define CORE_HC_SELECT_IN_MASK	(7 << 19)
+ #define CORE_HC_SELECT_IN_SDR50	(4 << 19)
++#define CORE_HC_SELECT_IN_FEEDBACK	(2 << 19)
+ 
+ #define CORE_8_BIT_SUPPORT	BIT(18)
+ #define CORE_3_0V_SUPPORT	BIT(25)
+@@ -922,6 +923,17 @@ static void msm_hc_select_default(struct sdhci_host *host)
+ 	config = readl_relaxed(host->ioaddr + msm_offset->core_vendor_spec);
+ 	config &= ~CORE_HC_SELECT_IN_EN;
+ 	config &= ~CORE_HC_SELECT_IN_MASK;
++
++	/*
++	 * Operating in SDR50 without tuning requires the controller to
++	 * latch the data with the feedback clock. Some host controllers
++	 * (e.g. SM8550 SDC4, which has no DLL) do not correctly select it
++	 * from the Host Control2 register, so we must select it explicitly.
++	 */
++	if (host->mmc->ios.timing == MMC_TIMING_UHS_SDR50 &&
++	    !(host->flags & SDHCI_SDR50_NEEDS_TUNING))
++		config |= CORE_HC_SELECT_IN_EN | CORE_HC_SELECT_IN_FEEDBACK;
++
+ 	writel_relaxed(config, host->ioaddr + msm_offset->core_vendor_spec);
+ 
+ 	/*
+-- 
+2.41.0
+

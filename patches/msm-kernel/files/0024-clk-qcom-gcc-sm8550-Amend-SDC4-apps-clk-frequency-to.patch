@@ -1,0 +1,36 @@
+From d80b875558efee3a83ece1d003cbdf07e3d42737 Mon Sep 17 00:00:00 2001
+From: Tendai Makumire <tendai.makumire@imd-tec.com>
+Date: Wed, 28 Oct 2026 18:00:33 +0000
+Subject: [PATCH] clk: qcom: gcc-sm8550: Amend SDC4 apps clk frequency to match
+ upstream
+
+According to UEFI SDHCI driver and the discussion on the
+SDC4 upstream patch, SDC4 has a max operating frequency
+of 75MHz so I have put that back into the table. And I have also left
+the 50MHz option in the table, so that SDR25 can work
+at 50MHz rather than 37.5MHz. Qualcomm reduced
+SDR25 to 37.5MHz because of the potential delay added when
+a level shifter is used on the SDIO lines. However, for SDC4
+we don't have a level shifter so we are not affected by this
+and can work at the higher frequency.
+---
+ drivers/clk/qcom/gcc-kalama.c | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/drivers/clk/qcom/gcc-kalama.c b/drivers/clk/qcom/gcc-kalama.c
+index e4406603c..48ce8f307 100644
+--- a/drivers/clk/qcom/gcc-kalama.c
++++ b/drivers/clk/qcom/gcc-kalama.c
+@@ -1424,8 +1424,7 @@ static const struct freq_tbl ftbl_gcc_sdcc4_apps_clk_src[] = {
+ 	F(25000000, P_GCC_GPLL0_OUT_EVEN, 12, 0, 0),
+ 	F(37500000, P_GCC_GPLL0_OUT_EVEN, 8, 0, 0),
+ 	F(50000000, P_GCC_GPLL0_OUT_EVEN, 6, 0, 0),
+-	F(100000000, P_GCC_GPLL0_OUT_EVEN, 3, 0, 0),
+-	F(148000000, P_GCC_GPLL9_OUT_MAIN, 4, 0, 0),
++	F(75000000, P_GCC_GPLL0_OUT_EVEN, 4, 0, 0),
+ 	{ }
+ };
+ 
+-- 
+2.41.0
+

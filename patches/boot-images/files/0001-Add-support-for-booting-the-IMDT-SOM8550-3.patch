@@ -45,7 +45,7 @@ PM8550 LDO16 - Do we need to disable this?
  4 files changed, 58 insertions(+), 33 deletions(-)
 
 diff --git a/boot/QcomPkg/QcomPkg.dec b/boot/QcomPkg/QcomPkg.dec
-index 92e895a..fedbe24 100755
+index 92e895aa..fedbe247 100755
 --- a/boot/QcomPkg/QcomPkg.dec
 +++ b/boot/QcomPkg/QcomPkg.dec
 @@ -1013,7 +1013,7 @@
@@ -58,7 +58,7 @@ index 92e895a..fedbe24 100755
  
    gQcomTokenSpaceGuid.HighSpeedOnlySupported|FALSE|BOOLEAN|0xE14
 diff --git a/boot/QcomPkg/SocPkg/Kailua/Common/Core.dsc.inc b/boot/QcomPkg/SocPkg/Kailua/Common/Core.dsc.inc
-index c4ccd29..7af6bb0 100755
+index c4ccd294..7af6bb09 100755
 --- a/boot/QcomPkg/SocPkg/Kailua/Common/Core.dsc.inc
 +++ b/boot/QcomPkg/SocPkg/Kailua/Common/Core.dsc.inc
 @@ -756,7 +756,7 @@
@@ -71,7 +71,7 @@ index c4ccd29..7af6bb0 100755
    #gQcomTokenSpaceGuid.USBSecHighSpeedOnlySupported|FALSE
    #gQcomTokenSpaceGuid.FastbootSecPort|FALSE
 diff --git a/boot/QcomPkg/SocPkg/Kailua/Common/Core.fdf b/boot/QcomPkg/SocPkg/Kailua/Common/Core.fdf
-index f06e751..4795ab7 100755
+index f06e7510..4795ab71 100755
 --- a/boot/QcomPkg/SocPkg/Kailua/Common/Core.fdf
 +++ b/boot/QcomPkg/SocPkg/Kailua/Common/Core.fdf
 @@ -163,7 +163,7 @@ FvNameGuid         = 631008B0-B2D1-410A-8B49-2C5C4D8ECC7E
@@ -97,7 +97,7 @@ index f06e751..4795ab7 100755
    INF QcomPkg/Drivers/TsensDxe/TsensDxe.inf
    INF QcomPkg/Drivers/LimitsDxe/LimitsDxe.inf
 diff --git a/boot/Settings/Kailua/Core/PMIC/pm.dtsi b/boot/Settings/Kailua/Core/PMIC/pm.dtsi
-index 98cac09..e2355c0 100755
+index 98cac094..e2355c07 100755
 --- a/boot/Settings/Kailua/Core/PMIC/pm.dtsi
 +++ b/boot/Settings/Kailua/Core/PMIC/pm.dtsi
 @@ -94,7 +94,7 @@
