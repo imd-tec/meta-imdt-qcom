@@ -1,0 +1,28 @@
+From bcfac0d734c3ab316cfea85178ec1bf28de4f0af Mon Sep 17 00:00:00 2001
+From: Joe Connan <joe.connan@imd-tec.com>
+Date: Wed, 11 Nov 2026 13:23:23 +0000
+Subject: [PATCH] usb: typec: ucsi: ccg: Update CYPD FW on version mismatch
+
+CYPD firmware will now be updated if the version numbers don't match
+between the new and current version rather than requiring a
+higher-numbered firmware version number.
+---
+ drivers/usb/typec/ucsi/ucsi_ccg.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/usb/typec/ucsi/ucsi_ccg.c b/drivers/usb/typec/ucsi/ucsi_ccg.c
+index 5776a97c3..70620ad39 100644
+--- a/drivers/usb/typec/ucsi/ucsi_ccg.c
++++ b/drivers/usb/typec/ucsi/ucsi_ccg.c
+@@ -1071,7 +1071,7 @@ static bool compare_fw_version(struct version_info *user, struct version_info *d
+ 	cur_version |= le16_to_cpu(device->app.build) | CCG_VERSION_PATCH(device->app.patch) |
+ 			CCG_VERSION(device->app.ver);
+ 
+-	return (new_version > cur_version);
++	return (new_version != cur_version);
+ }
+ 
+ static int get_user_fw_version_info(struct ucsi_ccg *uc, enum enum_flash_mode mode)
+-- 
+2.41.0
+
