@@ -73,5 +73,4 @@ CORE_IMAGE_EXTRA_INSTALL += "\
     swupdate \
     swupdate-www \
     ntp \
-    rtc-time-control \
 "

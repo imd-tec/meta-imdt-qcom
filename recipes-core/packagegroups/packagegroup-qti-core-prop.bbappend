@@ -1,1 +1,1 @@
-RDEPENDS:${PN}:remove = "chg-policy"
+RDEPENDS:${PN}:remove = "chg-policy time-services"
