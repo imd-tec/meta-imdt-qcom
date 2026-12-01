@@ -13,6 +13,7 @@ SRC_URI = "\
     file://0001-mxm_wifiex-support-building-using-Qualcomm-s-build-m.patch \
     file://0002-mxm_wifiex-support-building-against-msm-kernel-v5.15.patch \
     file://0003-mxm_wifiex-add-support-for-autoloading-SDIO-drivers.patch \
+    file://0004-mxm_wifiex-fix-use-after-free-of-pmbuf-in-moal_recv_.patch \
 "
 
 S = "${WORKDIR}/git"

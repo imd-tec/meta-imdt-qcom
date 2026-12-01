@@ -1,0 +1,114 @@
+From c156f0aef3b0b870aedb449441f356460ef88bb7 Mon Sep 17 00:00:00 2001
+From: Tendai Makumire <tendai.makumire@imd-tec.com>
+Date: Thu, 26 Nov 2026 16:42:07 +0000
+Subject: [PATCH] mxm_wifiex: fix use-after-free of pmbuf in moal_recv_packet()
+
+The root cause of this bug is that the lifetime of pmbuf is implicitly
+tied to the lifetime of the skb: woal_alloc_mlan_buffer() places the
+mlan_buffer in the headroom of the skb it describes, so when the skb
+is freed, pmbuf is freed with it.
+
+moal_recv_packet() passes the packet to the networking core via
+netif_receive_skb(). In some cases, the NET_RX softirq raised there
+will then run synchronously inside the following local_bh_enable(), in the same
+thread, and if the stack drops the packet it frees the skb. From this
+point on neither the skb nor pmbuf may be used.
+
+The exit path, however, still reads pmbuf->pbuf, a field of the now
+freed pmbuf. With KFENCE this is reported as:
+
+  BUG: KFENCE: use-after-free read in moal_recv_packet+0x67c/0x2e7c [moal]
+
+The same exit path also freed the skb on the driver's own drop paths
+before reading pmbuf->pbuf, and could free an skb that had already
+been delivered when the status was MLAN_STATUS_SUCCESS.
+
+Fix this by only cleaning up on MLAN_STATUS_FAILURE, and reading
+pmbuf before the skb is freed. pmbuf is no longer touched once the
+skb has been handed off to the networking core.
+
+Note that this also the fix applied in a newer version of
+the driver (6.18).
+
+The full KFENCE report:
+
+[75482.389036][ T1702] BUG: KFENCE: use-after-free read in moal_recv_packet+0x67c/0x2e7c [moal]
+[75482.400452][ T1702] Use-after-free read at 0xffffff89702bac28 (in kfence-#20):
+[75482.407891][ T1702]  moal_recv_packet+0x67c/0x2e7c [moal]
+[75482.408384][ T1702]  wlan_process_rx_packet+0x8f4/0x99c [mlan]
+[75482.408985][ T1702]  wlan_ops_sta_process_rx_packet+0x7c8/0xa7c [mlan]
+[75482.409583][ T1702]  wlan_handle_rx_packet+0x1dc/0x324 [mlan]
+[75482.410178][ T1702]  wlan_sdio_handle_rx_packet+0x58/0x70 [mlan]
+[75482.410769][ T1702]  mlan_rx_process+0x584/0x5fc [mlan]
+[75482.411361][ T1702]  woal_rx_work_queue+0x80/0x11c [moal]
+[75482.411854][ T1702]  process_one_work+0x1a4/0x4b4
+[75482.411880][ T1702]  worker_thread+0x29c/0x500
+[75482.411897][ T1702]  kthread+0x164/0x1c8
+[75482.411915][ T1702]  ret_from_fork+0x10/0x20
+[75482.414197][ T1702] kfence-#20: 0xffffff89702bac00-0xffffff89702bafbf, size=960, cache=kmalloc-1k
+[75482.414207][ T1702] allocated by task 1598 on cpu 0 at 75482.380264s:
+[75482.414223][ T1702]  __alloc_skb+0x150/0x2d0
+[75482.414234][ T1702]  __netdev_alloc_skb+0x170/0x230
+[75482.414240][ T1702]  woal_alloc_mlan_buffer+0x40/0x13c [moal]
+[75482.414442][ T1702]  moal_alloc_mlan_buffer+0x1c/0x40 [moal]
+[75482.414638][ T1702]  wlan_alloc_mlan_buffer+0x16c/0x22c [mlan]
+[75482.414874][ T1702]  wlan_process_sdio_int_status+0x5f0/0x10e4 [mlan]
+[75482.415118][ T1702]  mlan_main_process+0x5c4/0xd30 [mlan]
+[75482.415356][ T1702]  woal_sdio_interrupt+0x124/0x1ac [moal]
+[75482.415560][ T1702]  process_sdio_pending_irqs+0x84/0x1dc
+[75482.415575][ T1702]  sdio_irq_work+0x40/0xbc
+[75482.415582][ T1702]  process_one_work+0x1a4/0x4b4
+[75482.415589][ T1702]  worker_thread+0x29c/0x500
+[75482.415596][ T1702]  kthread+0x164/0x1c8
+[75482.415602][ T1702]  ret_from_fork+0x10/0x20
+[75482.415612][ T1702] freed by task 1702 on cpu 0 at 75482.380799s:
+[75482.415625][ T1702]  skb_release_data+0x2e8/0x3c8
+[75482.415632][ T1702]  kfree_skb+0x80/0x210
+[75482.415638][ T1702]  __netif_receive_skb_core+0x88c/0xa48
+[75482.415648][ T1702]  __netif_receive_skb+0x48/0x184
+[75482.415654][ T1702]  process_backlog+0x12c/0x248
+[75482.415661][ T1702]  __napi_poll+0x60/0x238
+[75482.415668][ T1702]  net_rx_action+0x134/0x374
+[75482.415674][ T1702]  _stext+0x1a8/0x640
+[75482.415681][ T1702]  do_softirq+0x60/0xd0
+[75482.415688][ T1702]  __local_bh_enable_ip+0xd4/0x118
+[75482.415694][ T1702]  local_bh_enable+0x28/0x38 [moal]
+[75482.415893][ T1702]  moal_recv_packet+0x6f0/0x2e7c [moal]
+[75482.416090][ T1702]  wlan_process_rx_packet+0x8f4/0x99c [mlan]
+[75482.416327][ T1702]  wlan_ops_sta_process_rx_packet+0x7c8/0xa7c [mlan]
+[75482.416561][ T1702]  wlan_handle_rx_packet+0x1dc/0x324 [mlan]
+[75482.416803][ T1702]  wlan_sdio_handle_rx_packet+0x58/0x70 [mlan]
+[75482.417037][ T1702]  mlan_rx_process+0x584/0x5fc [mlan]
+[75482.417272][ T1702]  woal_rx_work_queue+0x80/0x11c [moal]
+[75482.417473][ T1702]  process_one_work+0x1a4/0x4b4
+[75482.417482][ T1702]  worker_thread+0x29c/0x500
+[75482.417488][ T1702]  kthread+0x164/0x1c8
+[75482.417494][ T1702]  ret_from_fork+0x10/0x20
+---
+ mlinux/moal_shim.c | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/mlinux/moal_shim.c b/mlinux/moal_shim.c
+index 645f56c..7b083bf 100644
+--- a/mlinux/moal_shim.c
++++ b/mlinux/moal_shim.c
+@@ -3144,10 +3144,12 @@ mlan_status moal_recv_packet(t_void *pmoal, pmlan_buffer pmbuf)
+ 		}
+ 	}
+ done:
+-	if (status != MLAN_STATUS_PENDING && pmbuf && !pmbuf->pdesc && skb)
+-		dev_kfree_skb(skb);
+-	if (pmbuf && !pmbuf->pbuf)
+-		status = MLAN_STATUS_PENDING;
++	if (status == MLAN_STATUS_FAILURE) {
++		if (pmbuf && !pmbuf->pbuf)
++			status = MLAN_STATUS_PENDING;
++		if (pmbuf && !pmbuf->pdesc && skb)
++			dev_kfree_skb(skb);
++	}
+ 	LEAVE();
+ 	return status;
+ }
+-- 
+2.34.1
+
